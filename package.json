@@ -1,0 +1,25 @@
+{
+  "name": "geniffy-cli",
+  "version": "0.1.0",
+  "description": "Geniffy from the terminal: add your Geniffy memory to Claude Code, Cursor, VS Code, Codex, OpenCode, Windsurf and Gemini CLI in one step.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "geniffy": "bin/geniffy.mjs"
+  },
+  "files": ["bin/", "src/", "README.md", "LICENSE", "CHANGELOG.md"],
+  "keywords": ["geniffy", "memory", "mcp", "cursor", "codex", "claude-code", "opencode", "setup"],
+  "homepage": "https://docs.geniffy.com/mcp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Geniffy/geniffy-cli.git"
+  },
+  "bugs": "https://github.com/Geniffy/geniffy-cli/issues",
+  "author": "Geniffy <ops@geniffy.com>",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test test/setup.test.mjs"
+  }
+}
