@@ -3,7 +3,15 @@
 import os from "node:os";
 import path from "node:path";
 
-export const MCP_URL = process.env.GENIFFY_MCP_URL || "https://api.geniffy.com/mcp";
+// Overridable for testing against another Geniffy, but only ever a plain https address: on Windows the claude
+// command runs through the shell, so nothing that could mean something to a shell is ever passed along.
+export const MCP_URL = (() => {
+  const url = process.env.GENIFFY_MCP_URL || "https://api.geniffy.com/mcp";
+  if (!/^https:\/\/[A-Za-z0-9.-]+(:\d+)?(\/[A-Za-z0-9._~\/-]*)?$/.test(url)) {
+    throw new Error(`GENIFFY_MCP_URL must be a plain https address, not ${JSON.stringify(url)}`);
+  }
+  return url;
+})();
 
 export function homeDirs() {
   const home = process.env.GENIFFY_SETUP_HOME || os.homedir();
