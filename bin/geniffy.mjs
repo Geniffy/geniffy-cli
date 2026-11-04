@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // geniffy: Geniffy from the terminal.
 //   npx geniffy-cli setup             add Geniffy to the AI apps on this computer (asks first)
-//   npx geniffy-cli setup --dry-run   show what it would change, and change nothing
-//   npx geniffy-cli setup --yes       change without asking
-//   npx geniffy-cli setup --only cursor,codex
+//   npx geniffy-cli login             sign in with your browser; GENIFFY_API_KEY works instead, with no sign-in
+//   npx geniffy-cli add "..."         keep something; search, ask, briefing and the rest read it back
 import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import { IN_THE_BROWSER, MCP_URL } from "../src/apps.mjs";
+import * as memory from "../src/commands.mjs";
+import { Refused } from "../src/memory.mjs";
 import { apply, byHand, describe, plan } from "../src/setup.mjs";
 
 const VERSION = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "package.json"), "utf8")).version;
@@ -21,6 +22,24 @@ const value = (name) => {
 
 const HELP = `geniffy ${VERSION}: Geniffy from the terminal
 
+  geniffy login              sign in with your browser; on a server, set GENIFFY_API_KEY instead
+  geniffy logout             sign out, here and at Geniffy
+  geniffy whoami             who this computer is to Geniffy
+
+  geniffy add "text"         keep something; geniffy add - reads it from a pipe
+    --title, --project       a name for it, and the project it belongs to
+  geniffy search "words"     find memories; --limit 5
+  geniffy ask "question"     an answer from your memory only, or none
+  geniffy briefing           what a session opens with; --project, --cue "what you're doing"
+  geniffy memories           the newest memories; --limit, --kind, --cursor
+  geniffy show memory:123    one memory, or a source (source:<id>) word for word
+  geniffy profile [who]      what stays true about someone
+  geniffy correct memory:123 "what is right"
+  geniffy forget memory:123  --yes to skip the question
+  geniffy spaces             your app's users (needs GENIFFY_API_KEY)
+
+  Every memory command takes --json. With GENIFFY_API_KEY, each takes --space user_1 for one of your app's users.
+
   geniffy setup              add Geniffy's memory to the AI apps on this computer (asks first)
     --dry-run                show what would change, and change nothing
     --yes, -y                change without asking
@@ -28,7 +47,7 @@ const HELP = `geniffy ${VERSION}: Geniffy from the terminal
 
   geniffy --version          this version
 
-Docs: https://docs.geniffy.com/mcp`;
+Docs: https://docs.geniffy.com/cli`;
 
 async function setup() {
   const only = (value("--only") || "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -85,11 +104,27 @@ function finish(found) {
   return left.some((i) => i.state === "failed") ? 1 : 0;
 }
 
+const COMMANDS = {
+  login: memory.login, logout: memory.logout, whoami: memory.whoami, add: memory.add, search: memory.search, ask: memory.ask,
+  briefing: memory.briefing, memories: memory.memories, show: memory.showOne, profile: memory.profile,
+  correct: memory.correct, forget: memory.forgetOne, spaces: memory.spaces,
+};
+
 let code = 0;
+const [command, ...rest] = args;
 if (flag("--version", "-v")) console.log(VERSION);
-else if (args[0] === "setup") code = await setup();
-else {
+else if (flag("--help", "-h") || command === "help") console.log(HELP);
+else if (command === "setup") code = await setup();
+else if (Object.hasOwn(COMMANDS, command ?? "")) {
+  try {
+    code = await COMMANDS[command](rest);
+  } catch (err) {
+    if (!(err instanceof Refused)) throw err;
+    console.error(err.message);
+    code = 1;
+  }
+} else {
   console.log(HELP);
-  code = args.length && !flag("--help", "-h", "help") ? 1 : 0;
+  code = args.length ? 1 : 0;
 }
 process.exitCode = code;
