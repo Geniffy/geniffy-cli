@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- `setup`: for Claude Code, the plugin's two lines, one at a time (Claude Code runs one `/plugin` command per
+  message): `/plugin marketplace add Geniffy/geniffy-claude-code`, then `/plugin install geniffy@geniffy`. Before, only
+  the first was named.
+
 ## 0.2.0
 
 Your memory from the terminal.

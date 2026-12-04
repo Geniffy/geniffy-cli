@@ -33,8 +33,8 @@ export function apps() {
     {
       id: "claude-code", name: "Claude Code", kind: "command", present: ["claude"],
       command: ["claude", "mcp", "add", "--transport", "http", "--scope", "user", "geniffy", MCP_URL],
-      next: "In Claude Code, run /mcp and sign in to geniffy. For memory in every session, install the plugin: " +
-        "/plugin marketplace add Geniffy/geniffy-claude-code",
+      next: "In Claude Code, run /mcp and sign in to geniffy. For memory in every session, install the plugin, one line " +
+        "at a time: /plugin marketplace add Geniffy/geniffy-claude-code, then /plugin install geniffy@geniffy",
     },
     {
       id: "cursor", name: "Cursor", kind: "json", dir: path.join(home, ".cursor"),

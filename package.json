@@ -1,6 +1,6 @@
 {
   "name": "geniffy-cli",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Geniffy from the terminal: add, search and ask your memory, and add it to Claude Code, Cursor, VS Code, Codex, OpenCode, Windsurf and Gemini CLI in one step.",
   "license": "MIT",
   "type": "module",
