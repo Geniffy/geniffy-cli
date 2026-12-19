@@ -20,6 +20,6 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node --test test/setup.test.mjs test/memory.test.mjs"
+    "test": "node --test test/setup.test.mjs test/memory.test.mjs test/install.test.mjs"
   }
 }

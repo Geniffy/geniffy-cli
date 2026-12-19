@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Docs for the CLI
+    url: https://docs.geniffy.com/cli
+    about: Installing it, signing in, what it does and what stays on your computer.
+  - name: Report a security problem
+    url: https://github.com/Geniffy/.github/blob/main/SECURITY.md
+    about: Please don't open a public issue for it. Email ops@geniffy.com instead.

@@ -99,6 +99,8 @@ npx geniffy-cli setup --only cursor,codex    # only these apps
 npm test     # node --test, no dependencies
 ```
 
+How to try a change and send it is in [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Security
 
 Report a vulnerability to ops@geniffy.com, not in a public issue. See the

@@ -1,0 +1,35 @@
+name: Bug report
+description: Something in the Geniffy CLI doesn't work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting it. Never paste an API key here. For a security problem, email ops@geniffy.com instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: What the command printed
+      description: The command you ran and what it printed, without your key.
+      render: text
+  - type: input
+    id: request_id
+    attributes:
+      label: Request id
+      description: From the error, if there was one.
+      placeholder: req_...
+  - type: input
+    id: versions
+    attributes:
+      label: Versions and system
+      description: The CLI's version (`geniffy --version`) and Node.js's (`node --version`), and your system.
+      placeholder: geniffy-cli 0.3.0, Node.js 22, Windows 11
+    validations:
+      required: true
