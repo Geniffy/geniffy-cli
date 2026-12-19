@@ -1,14 +1,14 @@
 {
   "name": "geniffy-cli",
-  "version": "0.2.1",
-  "description": "Geniffy from the terminal: add, search and ask your memory, and add it to Claude Code, Cursor, VS Code, Codex, OpenCode, Windsurf and Gemini CLI in one step.",
+  "version": "0.3.0",
+  "description": "Geniffy from the terminal: add, search and ask your memory, and add it to Claude Code, Cursor, VS Code, Codex, OpenCode, Windsurf, Antigravity and Gemini CLI in one step.",
   "license": "MIT",
   "type": "module",
   "bin": {
     "geniffy": "bin/geniffy.mjs"
   },
   "files": ["bin/", "src/", "README.md", "LICENSE", "CHANGELOG.md"],
-  "keywords": ["geniffy", "memory", "cli", "mcp", "cursor", "codex", "claude-code", "opencode", "setup"],
+  "keywords": ["geniffy", "memory", "cli", "mcp", "cursor", "codex", "claude-code", "opencode", "antigravity", "setup"],
   "homepage": "https://docs.geniffy.com/cli",
   "repository": {
     "type": "git",

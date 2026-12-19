@@ -74,6 +74,7 @@ each app: Geniffy asks which app is connecting, and you choose **Allow**. There 
 | Codex | `~/.codex/config.toml` | `codex mcp login geniffy` |
 | OpenCode | `~/.config/opencode/opencode.json` | `opencode mcp auth geniffy` |
 | Windsurf | `~/.codeium/windsurf/mcp_config.json` | refresh the MCP servers |
+| Antigravity | `~/.gemini/config/mcp_config.json` | Manage MCP Servers, Authenticate geniffy |
 | Gemini CLI | `~/.gemini/settings.json` | `/mcp auth geniffy` |
 
 Claude and ChatGPT connect in the browser: see [docs.geniffy.com/mcp](https://docs.geniffy.com/mcp).

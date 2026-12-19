@@ -27,6 +27,8 @@ export function homeDirs() {
 // kind "json": the entry goes at `at` (a path of keys) in a JSON file, made if missing.
 // kind "toml": a [mcp_servers.geniffy] table appended to a TOML file.
 // kind "command": the app's own command adds it.
+// An app is found by its folder (dir), or, where that folder is shared, by one of its own files (found) or its command
+// on PATH (present).
 export function apps() {
   const { home, xdg, vscode } = homeDirs();
   return [
@@ -64,7 +66,17 @@ export function apps() {
       next: "In Windsurf, refresh the MCP servers and sign in to geniffy.",
     },
     {
-      id: "gemini", name: "Gemini CLI", kind: "json", dir: path.join(home, ".gemini"),
+      // Antigravity keeps its own data in ~/.gemini/antigravity (so that folder says it is installed) and reads its MCP
+      // servers from ~/.gemini/config/mcp_config.json, a remote one by serverUrl (antigravity.google/docs/mcp)
+      id: "antigravity", name: "Antigravity", kind: "json", dir: path.join(home, ".gemini", "antigravity"),
+      file: path.join(home, ".gemini", "config", "mcp_config.json"), at: ["mcpServers", "geniffy"],
+      entry: { serverUrl: MCP_URL },
+      next: "In Antigravity, open the MCP servers (Manage MCP Servers) and choose Authenticate next to geniffy.",
+    },
+    {
+      // ~/.gemini is Antigravity's too, so Gemini CLI is found by its own files or its command, not by the folder
+      id: "gemini", name: "Gemini CLI", kind: "json", dir: path.join(home, ".gemini"), present: ["gemini"],
+      found: [path.join(home, ".gemini", "settings.json"), path.join(home, ".gemini", "installation_id")],
       file: path.join(home, ".gemini", "settings.json"), at: ["mcpServers", "geniffy"], entry: { httpUrl: MCP_URL },
       next: "In Gemini CLI, run: /mcp auth geniffy",
     },

@@ -93,6 +93,37 @@ test("it adds Geniffy where it is missing, keeps everything else, and asks nothi
   }
 });
 
+test("Antigravity gets Geniffy by serverUrl in its own config, next to its other servers", () => {
+  const w = world();
+  try {
+    w.put(".gemini/antigravity/", undefined);
+    w.put(".gemini/config/mcp_config.json", JSON.stringify({ mcpServers: { github: { serverUrl: "https://example.test/github" } } }));
+    const dry = geniffy(w, ["setup", "--dry-run"]);
+    assert.match(dry.stdout, /Antigravity\s+will add/);
+    assert.doesNotMatch(dry.stdout, /Gemini CLI/, "Gemini CLI is a separate app, not installed here");
+    const run = geniffy(w, ["setup", "--yes", "--only", "antigravity"]);
+    assert.equal(run.status, 0, run.stdout + run.stderr);
+    assert.deepEqual(JSON.parse(w.read(".gemini/config/mcp_config.json")).mcpServers,
+      { github: { serverUrl: "https://example.test/github" }, geniffy: { serverUrl: URL } });
+    assert.match(run.stdout, /Antigravity: In Antigravity, open the MCP servers/);
+    assert.match(geniffy(w, ["setup", "--yes", "--only", "antigravity"]).stdout, /Nothing to change/);
+  } finally {
+    fs.rmSync(w.home, { recursive: true, force: true });
+  }
+});
+
+test("Antigravity's config folder is made when it has none yet", () => {
+  const w = world();
+  try {
+    w.put(".gemini/antigravity/", undefined);
+    const run = geniffy(w, ["setup", "--yes"]);
+    assert.equal(run.status, 0, run.stdout + run.stderr);
+    assert.deepEqual(JSON.parse(w.read(".gemini/config/mcp_config.json")), { mcpServers: { geniffy: { serverUrl: URL } } });
+  } finally {
+    fs.rmSync(w.home, { recursive: true, force: true });
+  }
+});
+
 test("a geniffy entry of the person's own is never replaced", () => {
   const w = world();
   try {

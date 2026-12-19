@@ -35,7 +35,8 @@ export function check(app) {
     const got = spawnSync(app.command[0], ["mcp", "get", "geniffy"], { encoding: "utf8", shell: process.platform === "win32" });
     return { app, state: got.status === 0 ? "already" : "add" };
   }
-  if (!fs.existsSync(app.dir)) return { app, state: "absent" };
+  const found = app.found ? app.found.some((f) => fs.existsSync(f)) || (app.present || []).some(onPath) : fs.existsSync(app.dir);
+  if (!found) return { app, state: "absent" };
   if (app.kind === "toml") {
     const text = fs.existsSync(app.file) ? fs.readFileSync(app.file, "utf8") : "";
     return { app, state: new RegExp(`^\\s*\\[${app.table.replace(".", "\\.")}\\]\\s*$`, "m").test(text) ? "already" : "add" };

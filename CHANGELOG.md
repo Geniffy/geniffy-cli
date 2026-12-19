@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- `setup` adds Geniffy to Antigravity: its MCP servers in `~/.gemini/config/mcp_config.json`, found when Antigravity
+  is installed. Then open Manage MCP Servers and choose Authenticate next to geniffy.
+- Gemini CLI is found by its own files (`~/.gemini/settings.json`) or the `gemini` command, since Antigravity keeps its
+  data in `~/.gemini` too.
+
 ## 0.2.1
 
 - `setup`: for Claude Code, the plugin's two lines, one at a time (Claude Code runs one `/plugin` command per
