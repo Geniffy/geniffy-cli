@@ -6,7 +6,7 @@ import { API, MCP, accessToken, apiKey, fetchWithin } from "./auth.mjs";
 
 const PROTOCOL = "2025-11-25";
 const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
-const AGENT = `geniffy-cli/${VERSION}`;
+export const AGENT = `geniffy-cli/${VERSION}`;
 
 export const NOT_SIGNED_IN = "Not signed in. Run: geniffy login. On a server or in CI, set GENIFFY_API_KEY instead.";
 
@@ -19,7 +19,7 @@ const rpc = (token, method, params, ms) => fetchWithin(MCP, {
   body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
 }, ms);
 
-const unreachable = (err) => new Refused(err?.name === "AbortError" ? "Geniffy took too long to answer. Try again."
+export const unreachable = (err) => new Refused(err?.name === "AbortError" ? "Geniffy took too long to answer. Try again."
   : "Couldn't reach Geniffy. Check your connection and try again.");
 
 async function call(method, params, { timeoutMs = 60_000 } = {}) {
@@ -54,18 +54,21 @@ export async function tool(name, args = {}, opts) {
   return result.structuredContent ?? JSON.parse(result.content?.[0]?.text || "{}");
 }
 
-// A call only an API key can make. A browser sign-in reaches your own memory and nothing else.
-export async function rest(path, why) {
+// A call only an API key can make. A browser sign-in reaches your own memory and nothing else. body, when given, goes
+// as JSON.
+export async function rest(path, why, { method = "GET", body, timeoutMs = 30_000 } = {}) {
   const key = apiKey();
   if (!key) throw new Refused(`${why} needs an API key: set GENIFFY_API_KEY. A browser sign-in reaches only your own memory.`);
+  const headers = { Authorization: `Bearer ${key}`, Accept: "application/json", "User-Agent": AGENT };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
   let res;
   try {
-    res = await fetchWithin(`${API}${path}`, { headers: { Authorization: `Bearer ${key}`, Accept: "application/json", "User-Agent": AGENT } }, 30_000);
+    res = await fetchWithin(`${API}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }, timeoutMs);
   } catch (err) {
     throw unreachable(err);
   }
-  const body = await res.json().catch(() => ({}));
+  const answer = await res.json().catch(() => ({}));
   if (res.status === 401) throw new Refused("GENIFFY_API_KEY was refused. Check it, or make a new one in the Geniffy app.");
-  if (!res.ok) throw new Refused(body?.error?.message || `Geniffy answered HTTP ${res.status}.`);
-  return body;
+  if (!res.ok) throw new Refused(answer?.error?.message || `Geniffy answered HTTP ${res.status}.`);
+  return answer;
 }

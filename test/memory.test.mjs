@@ -312,7 +312,7 @@ test("help names every command and --version the version", async () => {
   const g = await geniffy();
   const world = { url: g.url, home: folder() };
   const help = (await run(world, ["--help"])).out;
-  for (const word of ["login", "logout", "whoami", "add", "search", "ask", "briefing", "memories", "show", "profile", "correct", "forget", "spaces", "setup"]) {
+  for (const word of ["login", "logout", "whoami", "add", "search", "ask", "briefing", "memories", "show", "profile", "correct", "forget", "spaces", "instant", "skills", "setup"]) {
     assert.ok(help.includes(`geniffy ${word}`), word);
   }
   assert.match((await run(world, ["--version"])).out, /^\d+\.\d+\.\d+/);

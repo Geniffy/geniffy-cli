@@ -18,6 +18,32 @@ npx geniffy-cli ask "Who signs the Lumen renewal?"
 
 `npm install -g geniffy-cli` gives you `geniffy` on its own.
 
+## Instant memory, with no sign-up
+
+**Not switched on yet.** Until Geniffy switches it on, the command says so, exits 1 and makes nothing.
+
+```bash
+npx geniffy-cli instant
+```
+
+For a coding agent that needs a memory now. It asks Geniffy for one, writes `GENIFFY_API_KEY` and
+`GENIFFY_CLAIM_URL` into `.env` in the current folder, makes sure `.env` is in `.gitignore`, and prints a claim
+link. A person opens the link to keep the memory.
+
+**A memory that is not claimed is deleted on the date `instant` prints** (`expires_at` in `--json`). The key lives
+only in the git-ignored `.env`: the normal output never shows it.
+
+| Option | What it does |
+| --- | --- |
+| `--agent NAME` | The coding tool. Found from its environment when left out, else `cli`. |
+| `--project NAME` | The app's name. From `package.json`, then `pyproject.toml`, then the folder's name. |
+| `--env PATH` | Write the key there instead of `./.env`. The `.gitignore` beside that file is the one updated. `--env-file PATH` works too when the file already exists: Node reads that name itself, and stops if the file is not there yet. |
+| `--force` | Make a new memory even if the file already has a key, and replace it. |
+| `--json` | The whole answer as JSON, key included, with `env_file` and `gitignore` added. Keep it out of logs. |
+
+If the file already has a non-empty `GENIFFY_API_KEY`, nothing is made and nothing changes, and the exit code is 0
+(`{"status":"exists","env_file":"..."}` with `--json`). Any refusal or failure exits 1, with the reason on stderr.
+
 ## Sign in
 
 ```bash
@@ -56,6 +82,37 @@ prompt or document back word for word.
 
 Every command takes `--json`, for a script or an agent. With `GENIFFY_API_KEY`, each takes `--space user_1` for one of
 your app's users, and `geniffy spaces` lists them.
+
+## Skills in every agent
+
+```bash
+geniffy skills pull
+```
+
+It writes the skills your project proved as open Agent Skills folders (a `SKILL.md` and the files beside it), where
+coding agents look for them: `.agents/skills/<name>/` and `.claude/skills/<name>/` at the top of the repository, two
+real copies. `geniffy-skills.lock.json` beside them keeps each file the pull wrote, with its hash. Commit the three,
+and your team's agents get the skills too. Each pull brings them up to date.
+
+A pull never writes over or removes a file a person made or changed:
+
+- **A folder it didn't write**, your own skill or another tool's, is left as it is.
+- **A file changed by hand** is left as it is, and said. Delete it to take Geniffy's version.
+- **A skill that left Geniffy** is removed only while its files are as the pull wrote them.
+
+Line endings a Windows checkout changed don't count as a change.
+
+```bash
+geniffy skills pull --check      # changes nothing; exits 1 when the skills here are behind, for CI
+geniffy skills pull --dry-run    # shows what would change, and changes nothing
+geniffy skills pull --home       # your own skills, in ~/.agents/skills and ~/.claude/skills
+geniffy skills list              # each skill's state: up to date, behind, changed by hand, not pulled
+geniffy skills outcome fix-pnpm-lockfile-mismatch --helped    # or --failed
+```
+
+The project is named after the repository's folder, as the Claude Code plugin names it; a git worktree counts as the
+repository it was made from. `--project NAME` names another. It works signed in with `geniffy login`, or with
+`GENIFFY_API_KEY`.
 
 ## Add Geniffy to your AI apps
 

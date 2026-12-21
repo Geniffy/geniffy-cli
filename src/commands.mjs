@@ -1,8 +1,13 @@
 // The commands that work with your memory. Each prints for a person, or the whole answer as JSON with --json, for a
 // script or an agent. Each returns the exit code.
+import fs from "node:fs";
+import path from "node:path";
 import readline from "node:readline/promises";
 import { apiKey, credentials, signIn, signOut } from "./auth.mjs";
+import { AGENT_MAX, CLAIM_NAME, KEY_NAME, PROJECT_MAX, clip, dateInWords, defaultProject, detectAgent, hasValue, keepOutOfGit,
+         makeInstant, setEnv } from "./instant.mjs";
 import { Refused, check, rest, tool } from "./memory.mjs";
+import { LOCK_NAME, listSkills, plain, pullSkills, skillOutcome } from "./skills.mjs";
 
 // --name value and --flag, anywhere among the words.
 export function parse(args, { flags = [], values = [] } = {}) {
@@ -223,5 +228,154 @@ export async function spaces(args) {
   if (given.json) show(given, out);
   else if (!out.spaces?.length) console.log("None of your app's users have memory yet.");
   else for (const s of out.spaces) console.log(`${s.space}  ${s.memories} memories from ${s.sources} sources`);
+  return 0;
+}
+
+// A working memory with no sign-up: Geniffy makes one, and its key goes into the project's .env, which is kept out of
+// git. Only the key's place is said, never the key, unless --json asks for the whole answer.
+export async function instant(args) {
+  const { words, given } = parse(args, { flags: ["force"], values: ["agent", "project", "env", "env-file"] });
+  if (words.length) throw new Refused(`instant takes no words, only options (got "${words[0]}"). See geniffy --help.`);
+  // Node reads --env-file itself, before this command starts, and stops if that file isn't there yet. --env is the same
+  // option under a name Node leaves alone, so a file that is still to be made can be named.
+  const named = given.env ?? given["env-file"];
+  if (named !== undefined && !String(named).trim()) throw new Refused("--env got a blank path. Leave it out to use .env here.");
+
+  const cwd = process.cwd();
+  const file = path.resolve(cwd, named || ".env");
+  const here = path.relative(cwd, file);
+  const shown = here && !here.startsWith("..") && !path.isAbsolute(here) ? here : file;
+  let before = "";
+  try {
+    before = fs.readFileSync(file, "utf8");
+  } catch (err) {
+    if (err.code !== "ENOENT") throw new Refused(`Couldn't read ${shown} (${err.code || "error"}).`);
+    if (!fs.existsSync(path.dirname(file))) throw new Refused(`There is no folder for ${shown}. Make it first, or name another file with --env.`);
+  }
+
+  if (hasValue(before, KEY_NAME) && !given.force) {
+    if (given.json) show(given, { status: "exists", env_file: file });
+    else console.log(`${shown} already has a ${KEY_NAME}, so nothing was made or changed. To make a new memory and replace it: geniffy instant --force`);
+    return 0;
+  }
+
+  const answer = await makeInstant({ agent: clip(given.agent, AGENT_MAX, detectAgent()), project: clip(given.project, PROJECT_MAX, defaultProject(cwd)) });
+  try {
+    fs.writeFileSync(file, setEnv(before, { [KEY_NAME]: answer.key, [CLAIM_NAME]: answer.claim_url }), { mode: 0o600 });
+  } catch (err) {
+    throw new Refused(`Couldn't write ${shown} (${err.code || "error"}). The memory that was just made is lost: run it again once the file can be written.`);
+  }
+  let ignored = false;
+  try {
+    ignored = keepOutOfGit(file);
+  } catch (err) {
+    console.error(`Couldn't update .gitignore (${err.code || "error"}). Add ${path.basename(file)} to it yourself: it now holds a key.`);
+  }
+
+  if (given.json) {
+    show(given, { ...answer, env_file: file, gitignore: ignored });
+    return 0;
+  }
+  const expires = answer.expires_at && dateInWords(answer.expires_at);
+  console.log("Your Geniffy memory is ready.");
+  console.log(`The key is in ${shown}${ignored ? ", which git ignores" : ""}. It is not shown here.`);
+  console.log(`To keep this memory, open: ${answer.claim_url}`);
+  if (expires) console.log(`Unclaimed, it is deleted on ${expires}.`);
+  return 0;
+}
+
+// ---- geniffy skills: pull, list and outcome. The work is in skills.mjs; here is what a person reads. ----
+
+export async function skills(args) {
+  const [what, ...more] = args;
+  const commands = { pull: skillsPull, list: skillsList, outcome: skillsOutcome };
+  if (!Object.hasOwn(commands, what ?? "")) {
+    throw new Refused(what ? `geniffy skills has no "${what}": it is pull, list or outcome. See geniffy --help.`
+      : "Say which: geniffy skills pull, list or outcome. See geniffy --help.");
+  }
+  return commands[what](more);
+}
+
+function onlyOptions(command, words, given) {
+  if (words.length) throw new Refused(`geniffy skills ${command} takes no words, only options (got "${words[0]}"). See geniffy --help.`);
+  if (given.space !== undefined) throw new Refused("geniffy skills takes no --space.");
+}
+
+const asArg = (text) => (/^[\w.@-]+$/.test(text) ? text : JSON.stringify(text));
+const counted = (n) => (Number.isSafeInteger(n) && n >= 0 ? n : 0);
+
+// "4 skills: 2 written, 1 updated, 1 up to date, 1 removed, 1 left as is." Each skill counts once, by the most its
+// folders needed, and as left as is too when one of its folders was.
+function skillsSummary(out, ahead) {
+  const parts = [[out.written, "written", "to write"], [out.updated, "updated", "to update"], [out.up_to_date, "up to date", "up to date"],
+                 [out.removed, "removed", "to remove"], [out.left, "left as is", "to leave as is"], [out.failed, "failed", "failed"],
+                 [out.skipped, "skipped", "skipped"]]
+    .filter(([names]) => names.length).map(([names, done, todo]) => `${names.length} ${ahead ? todo : done}`);
+  const where = out.home ? "your home folder" : plain(out.project);
+  if (!out.skills) return parts.length ? `No skills for ${where} now: ${parts.join(", ")}.` : `No skills for ${where} yet.`;
+  return `${out.skills} skill${out.skills === 1 ? "" : "s"}: ${parts.join(", ")}.`;
+}
+
+async function skillsPull(args) {
+  const { words, given } = parse(args, { flags: ["check", "dry-run", "home"], values: ["project"] });
+  onlyOptions("pull", words, given);
+  const out = await pullSkills({ home: Boolean(given.home), project: given.project, check: Boolean(given.check),
+                                 dryRun: Boolean(given["dry-run"]) });
+  const code = given.check && out.behind ? 1 : 0;
+  if (given.json) {
+    show(given, out);
+    return code;
+  }
+  for (const warning of out.warnings) console.error(warning);
+  for (const h of out.held) console.log(`Not written: ${h.name}: ${h.why}`);
+  if (given.check) {
+    if (out.behind) {
+      console.log("The skills here are behind Geniffy's:");
+      for (const f of out.folders) if (["write", "update", "remove"].includes(f.action)) console.log(`  ${f.action.padEnd(6)}  ${f.path}`);
+      if (out.lock_changes) console.log(`  ${"lock".padEnd(6)}  ${out.lock_name}`);
+      const again = `geniffy skills pull${out.home ? " --home" : ""}${given.project === undefined ? "" : ` --project ${asArg(out.project)}`}`;
+      console.log(out.home ? `Run ${again} to bring them up to date.` : `Run ${again}, and commit what it changes.`);
+    } else console.log("The skills here are up to date.");
+  } else if (given["dry-run"]) {
+    for (const f of out.folders) if (f.action !== "same") console.log(`Would ${f.action.padEnd(6)}  ${f.path}`);
+    console.log(skillsSummary(out, true));
+    console.log("--dry-run: nothing was changed.");
+  } else {
+    console.log(skillsSummary(out, false));
+    if (out.first_lock && out.git) console.log(`Commit .agents/skills, .claude/skills and ${LOCK_NAME} so your team's agents get them too.`);
+  }
+  if (out.note) console.log(out.note);
+  return code;
+}
+
+async function skillsList(args) {
+  const { words, given } = parse(args, { flags: ["home"], values: ["project"] });
+  onlyOptions("list", words, given);
+  const out = await listSkills({ home: Boolean(given.home), project: given.project });
+  if (given.json) {
+    show(given, out);
+    return 0;
+  }
+  for (const warning of out.warnings) console.error(warning);
+  const rows = [...out.skills.map((s) => [s.name, s.state]), ...out.left.map((name) => [name, "no longer at Geniffy: a pull removes it"])];
+  if (!out.skills.length) console.log(`No skills for ${out.home ? "your home folder" : plain(out.project)} yet.`);
+  const width = Math.max(0, ...rows.map(([name]) => name.length));
+  for (const [name, state] of rows) console.log(`${name.padEnd(width)}  ${state}`);
+  for (const h of out.held) console.log(`Not written: ${h.name}: ${h.why}`);
+  if (out.note) console.log(out.note);
+  return 0;
+}
+
+async function skillsOutcome(args) {
+  const { words, given } = parse(args, { flags: ["helped", "failed"], values: ["session", "agent"] });
+  if (given.space !== undefined) throw new Refused("geniffy skills takes no --space.");
+  if (words.length !== 1) throw new Refused("Say which skill, and whether it helped: geniffy skills outcome fix-pnpm-lockfile-mismatch --helped");
+  if (Boolean(given.helped) === Boolean(given.failed)) throw new Refused("Say --helped or --failed: one of the two.");
+  const out = await skillOutcome({ which: words[0], helped: Boolean(given.helped), session: given.session, agent: given.agent });
+  if (given.json) show(given, out);
+  else {
+    const said = out.counted ? `Counted on ${out.name}: helped ${counted(out.helped)}, failed ${counted(out.failed)}.` : "Already counted for this session.";
+    console.log(out.status === "ended" ? `${said} It has retired, so agents are no longer given it.` : said);
+  }
   return 0;
 }
