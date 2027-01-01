@@ -78,7 +78,7 @@ geniffy forget memory:123
 ```
 
 `ask` answers from your memory only, and says so when nothing supports an answer. `show source:<id>` gives a saved
-prompt or document back word for word.
+prompt or document back word for word. `forget` asks first; in a script, where nobody can answer, add `--yes`.
 
 Every command takes `--json`, for a script or an agent. With `GENIFFY_API_KEY`, each takes `--space user_1` for one of
 your app's users, and `geniffy spaces` lists them.
